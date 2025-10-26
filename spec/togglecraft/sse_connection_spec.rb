@@ -1,0 +1,362 @@
+# frozen_string_literal: true
+
+RSpec.describe ToggleCraft::SSEConnection do
+  let(:url) { "https://test.togglecraft.io" }
+  let(:sdk_key) { "test-sdk-key-123" }
+  let(:connection) do
+    described_class.new(
+      url: url,
+      sdk_key: sdk_key,
+      debug: false,
+      reconnect_interval: 0.1,
+      max_reconnect_interval: 0.5,
+      heartbeat_interval: 1
+    )
+  end
+
+  after do
+    connection.disconnect
+  end
+
+  describe "#initialize" do
+    it "initializes with required parameters" do
+      expect(connection.url).to eq(url)
+      expect(connection.sdk_key).to eq(sdk_key)
+      expect(connection.connected).to be false
+    end
+
+    it "removes /cable suffix from URL" do
+      conn = described_class.new(url: "https://test.io/cable", sdk_key: "key")
+      expect(conn.url).to eq("https://test.io")
+      conn.disconnect
+    end
+
+    it "sets default options" do
+      conn = described_class.new(url: url, sdk_key: sdk_key)
+      expect(conn.instance_variable_get(:@options)[:reconnect_interval]).to eq(1)
+      expect(conn.instance_variable_get(:@options)[:heartbeat_interval]).to eq(300)
+      conn.disconnect
+    end
+  end
+
+  describe "#connected?" do
+    it "returns false when not connected" do
+      expect(connection.connected?).to be false
+    end
+
+    it "returns true when connected" do
+      connection.instance_variable_set(:@connected, true)
+      expect(connection.connected?).to be true
+    end
+  end
+
+  describe "#disconnect" do
+    it "sets connected to false" do
+      connection.instance_variable_set(:@connected, true)
+      connection.disconnect
+      expect(connection.connected?).to be false
+    end
+
+    it "clears connection_id" do
+      connection.instance_variable_set(:@connection_id, "test-id")
+      connection.disconnect
+      expect(connection.connection_id).to be_nil
+    end
+
+    it "stops heartbeat" do
+      heartbeat_timer = Thread.new { sleep }
+      connection.instance_variable_set(:@heartbeat_timer, heartbeat_timer)
+
+      connection.disconnect
+      sleep 0.1
+
+      expect(heartbeat_timer.alive?).to be false
+    end
+
+    it "sets should_reconnect to false" do
+      connection.disconnect
+      expect(connection.instance_variable_get(:@should_reconnect)).to be false
+    end
+  end
+
+  describe "SSE message processing" do
+    it "processes SSE messages with data" do
+      messages = []
+      conn = described_class.new(
+        url: url,
+        sdk_key: sdk_key,
+        on_message: ->(msg) { messages << msg }
+      )
+
+      message = "data: {\"test\":\"value\"}\n\n"
+      conn.send(:process_sse_message, message.chomp("\n\n"))
+
+      expect(messages.length).to eq(1)
+      expect(messages.first[:test]).to eq("value")
+
+      conn.disconnect
+    end
+
+    it "extracts connection_id from messages" do
+      conn = described_class.new(url: url, sdk_key: sdk_key)
+
+      message = "data: {\"connection_id\":\"conn-123\"}"
+      conn.send(:process_sse_message, message)
+
+      expect(conn.connection_id).to eq("conn-123")
+
+      conn.disconnect
+    end
+
+    it "handles event type and data" do
+      messages = []
+      conn = described_class.new(
+        url: url,
+        sdk_key: sdk_key,
+        on_message: ->(msg) { messages << msg }
+      )
+
+      message = "event: update\ndata: {\"type\":\"version_update\",\"version\":1}"
+      conn.send(:process_sse_message, message)
+
+      expect(messages.length).to eq(1)
+      expect(messages.first[:type]).to eq("version_update")
+
+      conn.disconnect
+    end
+
+    it "ignores messages without data" do
+      messages = []
+      conn = described_class.new(
+        url: url,
+        sdk_key: sdk_key,
+        on_message: ->(msg) { messages << msg }
+      )
+
+      conn.send(:process_sse_message, "event: ping")
+      expect(messages).to be_empty
+
+      conn.disconnect
+    end
+
+    it "handles invalid JSON gracefully" do
+      messages = []
+      conn = described_class.new(
+        url: url,
+        sdk_key: sdk_key,
+        on_message: ->(msg) { messages << msg }
+      )
+
+      expect {
+        conn.send(:process_sse_message, "data: {invalid json}")
+      }.not_to raise_error
+
+      expect(messages).to be_empty
+
+      conn.disconnect
+    end
+  end
+
+  describe "heartbeat mechanism" do
+    it "sends heartbeat with correct headers" do
+      stub_request(:post, "https://togglecraft.io/api/v1/heartbeat")
+        .with(
+          headers: {
+            "X-SDK-Key" => sdk_key,
+            "X-Connection-ID" => "test-conn-id"
+          }
+        )
+        .to_return(status: 200, body: '{"status":"ok"}')
+
+      connection.instance_variable_set(:@connected, true)
+      connection.instance_variable_set(:@connection_id, "test-conn-id")
+
+      connection.send(:send_heartbeat)
+
+      expect(WebMock).to have_requested(:post, "https://togglecraft.io/api/v1/heartbeat")
+    end
+
+    it "skips heartbeat when not connected" do
+      connection.instance_variable_set(:@connected, false)
+
+      expect(HTTP).not_to receive(:timeout)
+      connection.send(:send_heartbeat)
+    end
+
+    it "skips heartbeat when connection_id is nil" do
+      connection.instance_variable_set(:@connected, true)
+      connection.instance_variable_set(:@connection_id, nil)
+
+      expect(HTTP).not_to receive(:timeout)
+      connection.send(:send_heartbeat)
+    end
+
+    it "handles 404 response by reconnecting" do
+      stub_request(:post, "https://togglecraft.io/api/v1/heartbeat")
+        .to_return(status: 404, body: '{"error":"not_found"}')
+
+      connection.instance_variable_set(:@connected, true)
+      connection.instance_variable_set(:@connection_id, "test-id")
+
+      connection.send(:send_heartbeat)
+
+      # Should disconnect
+      expect(connection.connected?).to be false
+      expect(connection.instance_variable_get(:@should_reconnect)).to be true
+    end
+
+    it "handles heartbeat errors gracefully" do
+      stub_request(:post, "https://togglecraft.io/api/v1/heartbeat")
+        .to_raise(StandardError.new("Network error"))
+
+      connection.instance_variable_set(:@connected, true)
+      connection.instance_variable_set(:@connection_id, "test-id")
+
+      expect {
+        connection.send(:send_heartbeat)
+      }.not_to raise_error
+
+      # Should still be connected (don't disconnect on heartbeat failure)
+      expect(connection.connected?).to be true
+    end
+  end
+
+  describe "reconnection strategy" do
+    it "uses exponential backoff for fast reconnection" do
+      connection.instance_variable_set(:@reconnect_attempts, 0)
+      connection.instance_variable_set(:@should_reconnect, true)
+
+      # Mock connect to prevent actual connection
+      allow(connection).to receive(:connect)
+
+      # Schedule reconnection
+      connection.send(:schedule_reconnection)
+
+      # Reconnect attempts should increment
+      expect(connection.instance_variable_get(:@reconnect_attempts)).to eq(1)
+    end
+
+    it "switches to slow mode after max attempts" do
+      connection.instance_variable_set(:@reconnect_attempts, 10) # Max attempts
+      connection.instance_variable_set(:@should_reconnect, true)
+
+      allow(connection).to receive(:connect)
+
+      connection.send(:schedule_reconnection)
+
+      # Should stay at max attempts in slow mode
+      expect(connection.instance_variable_get(:@reconnect_attempts)).to eq(10)
+    end
+
+    it "does not reconnect when should_reconnect is false" do
+      connection.instance_variable_set(:@should_reconnect, false)
+
+      expect(connection).not_to receive(:connect)
+      connection.send(:schedule_reconnection)
+    end
+  end
+
+  describe "callbacks" do
+    it "calls on_connect callback" do
+      called = false
+      conn = described_class.new(
+        url: url,
+        sdk_key: sdk_key,
+        on_connect: -> { called = true }
+      )
+
+      conn.instance_variable_get(:@on_connect).call
+      expect(called).to be true
+
+      conn.disconnect
+    end
+
+    it "calls on_disconnect callback" do
+      called = false
+      conn = described_class.new(
+        url: url,
+        sdk_key: sdk_key,
+        on_disconnect: -> { called = true }
+      )
+
+      conn.instance_variable_set(:@connected, true)
+      conn.send(:handle_disconnection)
+
+      expect(called).to be true
+
+      conn.disconnect
+    end
+
+    it "calls on_error callback" do
+      error = nil
+      conn = described_class.new(
+        url: url,
+        sdk_key: sdk_key,
+        on_error: ->(e) { error = e }
+      )
+
+      test_error = StandardError.new("Test error")
+      conn.send(:handle_error, test_error)
+
+      expect(error).to eq(test_error)
+
+      conn.disconnect
+    end
+
+    it "calls on_message callback" do
+      messages = []
+      conn = described_class.new(
+        url: url,
+        sdk_key: sdk_key,
+        on_message: ->(msg) { messages << msg }
+      )
+
+      conn.instance_variable_get(:@on_message).call({ test: "data" })
+      expect(messages).to eq([{ test: "data" }])
+
+      conn.disconnect
+    end
+  end
+
+  describe "thread management" do
+    it "creates connection thread on connect", skip: "Complex integration test" do
+      # This would require mocking HTTP.get streaming behavior
+      # Skipping for unit tests - would be covered in integration tests
+    end
+
+    it "stops threads on disconnect" do
+      connection_thread = Thread.new { sleep 10 }
+      heartbeat_timer = Thread.new { sleep 10 }
+
+      connection.instance_variable_set(:@connection_thread, connection_thread)
+      connection.instance_variable_set(:@heartbeat_timer, heartbeat_timer)
+
+      connection.disconnect
+      sleep 0.1
+
+      expect(connection_thread.alive?).to be false
+      expect(heartbeat_timer.alive?).to be false
+    end
+  end
+
+  describe "#reconnect" do
+    it "disconnects and resets state" do
+      connection.instance_variable_set(:@connected, true)
+      connection.instance_variable_set(:@reconnect_attempts, 5)
+      allow(connection).to receive(:start_connection) # Prevent actual connection
+
+      connection.reconnect
+
+      expect(connection.connected?).to be false
+      expect(connection.instance_variable_get(:@should_reconnect)).to be true
+      expect(connection.instance_variable_get(:@reconnect_attempts)).to eq(0)
+    end
+
+    it "calls connect after disconnect" do
+      allow(connection).to receive(:start_connection)
+      expect(connection).to receive(:start_connection)
+
+      connection.reconnect
+    end
+  end
+end

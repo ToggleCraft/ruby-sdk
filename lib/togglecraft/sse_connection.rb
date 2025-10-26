@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'cgi'
 require 'http'
 require 'json'
 
@@ -111,24 +112,30 @@ module ToggleCraft
       sse_url = "#{@url}/events?identifier=#{CGI.escape(channel_identifier)}"
       log "Connecting to #{sse_url}"
 
-      HTTP.get(sse_url) do |response|
-        raise "HTTP #{response.status}: #{response.status.reason}" unless response.status.success?
+      # Don't use block form - open connection and keep reference
+      response = HTTP.timeout(connect: 10, read: 300)
+                     .headers('Accept' => 'text/event-stream')
+                     .get(sse_url)
 
-        @connected = true
-        @reconnect_attempts = 0
-        @on_connect.call
-        start_heartbeat
+      raise "HTTP #{response.status}: #{response.status.reason}" unless response.status.success?
 
-        # Read SSE stream
-        buffer = ''
-        response.body.each do |chunk|
-          buffer += chunk
+      @connected = true
+      @reconnect_attempts = 0
+      @on_connect.call
+      start_heartbeat
 
-          # Process complete SSE messages (ending with \n\n)
-          while buffer.include?("\n\n")
-            message, buffer = buffer.split("\n\n", 2)
-            process_sse_message(message)
-          end
+      # Read SSE stream using readpartial (body.each doesn't work properly)
+      buffer = ''
+      loop do
+        chunk = response.body.readpartial
+        break unless chunk # Connection closed
+
+        buffer += chunk
+
+        # Process complete SSE messages (ending with \n\n)
+        while buffer.include?("\n\n")
+          message, buffer = buffer.split("\n\n", 2)
+          process_sse_message(message)
         end
       end
     rescue StandardError => e

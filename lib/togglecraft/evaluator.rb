@@ -18,12 +18,13 @@ module ToggleCraft
     end
 
     # Evaluate a boolean flag
-    # @param flag_key [String] The flag key
+    # @param flag_key [String, Symbol] The flag key
     # @param context [Hash] The evaluation context
     # @param default_value [Boolean] Default value if flag not found
     # @return [Boolean]
     def evaluate_boolean(flag_key, context = {}, default_value = false)
-      flag = @flags[flag_key]
+      # Normalize key to symbol for lookup (flags are stored with symbol keys)
+      flag = @flags[flag_key.to_sym]
 
       # Flag doesn't exist
       return default_value unless flag
@@ -56,7 +57,8 @@ module ToggleCraft
     # @param default_variant [String, nil] Default variant if flag not found
     # @return [String, nil]
     def evaluate_multivariate(flag_key, context = {}, default_variant = nil)
-      flag = @flags[flag_key]
+      # Normalize key to symbol for lookup (flags are stored with symbol keys)
+      flag = @flags[flag_key.to_sym]
 
       # Flag doesn't exist
       return default_variant unless flag
@@ -88,12 +90,13 @@ module ToggleCraft
     end
 
     # Evaluate a percentage rollout flag
-    # @param flag_key [String] The flag key
+    # @param flag_key [String, Symbol] The flag key
     # @param context [Hash] The evaluation context
     # @param default_value [Boolean] Default value if flag not found
     # @return [Boolean]
     def evaluate_percentage(flag_key, context = {}, default_value = false)
-      flag = @flags[flag_key]
+      # Normalize key to symbol for lookup (flags are stored with symbol keys)
+      flag = @flags[flag_key.to_sym]
 
       # Flag doesn't exist
       return default_value unless flag
@@ -158,10 +161,11 @@ module ToggleCraft
     end
 
     # Get the current percentage value of a flag
-    # @param flag_key [String] The flag key
+    # @param flag_key [String, Symbol] The flag key
     # @return [Integer, nil]
     def percentage(flag_key)
-      flag = @flags[flag_key]
+      # Normalize key to symbol for lookup (flags are stored with symbol keys)
+      flag = @flags[flag_key.to_sym]
 
       return nil unless flag && flag[:type] == 'percentage'
 
@@ -252,7 +256,8 @@ module ToggleCraft
     # @param flag_key [String] The flag key
     # @return [Boolean]
     def has_flag?(flag_key)
-      @flags.key?(flag_key)
+      # Normalize key to symbol for lookup (flags are stored with symbol keys)
+      @flags.key?(flag_key.to_sym)
     end
 
     # Get all flag keys
@@ -262,10 +267,11 @@ module ToggleCraft
     end
 
     # Get flag metadata
-    # @param flag_key [String] The flag key
+    # @param flag_key [String, Symbol] The flag key
     # @return [Hash, nil]
     def flag_metadata(flag_key)
-      flag = @flags[flag_key]
+      # Normalize key to symbol for lookup (flags are stored with symbol keys)
+      flag = @flags[flag_key.to_sym]
       return nil unless flag
 
       metadata = {
@@ -285,12 +291,13 @@ module ToggleCraft
     end
 
     # Evaluate any flag type
-    # @param flag_key [String] The flag key
+    # @param flag_key [String, Symbol] The flag key
     # @param context [Hash] The evaluation context
     # @param default_value [Object] Default value
     # @return [Object]
     def evaluate(flag_key, context = {}, default_value = false)
-      flag = @flags[flag_key]
+      # Normalize key to symbol for lookup (flags are stored with symbol keys)
+      flag = @flags[flag_key.to_sym]
       return default_value unless flag
 
       case flag[:type]

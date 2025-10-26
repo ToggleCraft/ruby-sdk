@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "securerandom"
+require 'securerandom'
 
 module ToggleCraft
   # Flag evaluation engine for ToggleCraft Ruby SDK
@@ -29,7 +29,7 @@ module ToggleCraft
       return default_value unless flag
 
       # Flag is not a boolean type
-      unless flag[:type] == "boolean"
+      unless flag[:type] == 'boolean'
         warn "[ToggleCraft] Flag #{flag_key} is not a boolean flag"
         return default_value
       end
@@ -38,7 +38,7 @@ module ToggleCraft
       return false unless flag[:enabled]
 
       # Evaluate targeting rules
-      if flag[:rules] && flag[:rules].any?
+      if flag[:rules]&.any?
         flag[:rules].each do |rule|
           if evaluate_rule(rule, context)
             return rule[:value].nil? ? flag[:value] : rule[:value]
@@ -62,7 +62,7 @@ module ToggleCraft
       return default_variant unless flag
 
       # Flag is not a multivariate type
-      unless flag[:type] == "multivariate"
+      unless flag[:type] == 'multivariate'
         warn "[ToggleCraft] Flag #{flag_key} is not a multivariate flag"
         return default_variant
       end
@@ -71,16 +71,14 @@ module ToggleCraft
       return default_variant unless flag[:enabled]
 
       # Evaluate targeting rules
-      if flag[:rules] && flag[:rules].any?
+      if flag[:rules]&.any?
         flag[:rules].each do |rule|
-          if evaluate_rule(rule, context)
-            return rule[:variant] || flag[:default_variant] || default_variant
-          end
+          return rule[:variant] || flag[:default_variant] || default_variant if evaluate_rule(rule, context)
         end
       end
 
       # Use weighted distribution if weights are defined
-      if flag[:weights] && flag[:weights].any?
+      if flag[:weights]&.any?
         variant = select_variant_by_weight(flag_key, flag[:weights], context)
         return variant if variant
       end
@@ -101,7 +99,7 @@ module ToggleCraft
       return default_value unless flag
 
       # Flag is not a percentage type
-      unless flag[:type] == "percentage"
+      unless flag[:type] == 'percentage'
         warn "[ToggleCraft] Flag #{flag_key} is not a percentage flag"
         return default_value
       end
@@ -110,11 +108,9 @@ module ToggleCraft
       return false unless flag[:enabled]
 
       # Evaluate targeting rules first
-      if flag[:rules] && flag[:rules].any?
+      if flag[:rules]&.any?
         flag[:rules].each do |rule|
-          if evaluate_rule(rule, context)
-            return rule[:enabled].nil? ? true : rule[:enabled]
-          end
+          return rule[:enabled].nil? || rule[:enabled] if evaluate_rule(rule, context)
         end
       end
 
@@ -167,7 +163,7 @@ module ToggleCraft
     def percentage(flag_key)
       flag = @flags[flag_key]
 
-      return nil unless flag && flag[:type] == "percentage"
+      return nil unless flag && flag[:type] == 'percentage'
 
       current_percentage_for_flag(flag)
     end
@@ -185,26 +181,26 @@ module ToggleCraft
       rule[:conditions].each do |condition|
         condition_result = evaluate_condition(condition, context)
 
-        if result.nil?
-          result = condition_result
-        else
-          # Apply combinator logic
-          result = case previous_combinator
-                   when "OR"
+        result = if result.nil?
+                   condition_result
+                 else
+                   # Apply combinator logic
+                   case previous_combinator
+                   when 'OR'
                      result || condition_result
                    else
                      # Default to AND
                      result && condition_result
                    end
-        end
+                 end
 
-        previous_combinator = condition[:combinator] || "AND"
+        previous_combinator = condition[:combinator] || 'AND'
 
         # Early exit for AND conditions
-        return false if !result && previous_combinator == "AND"
+        return false if !result && previous_combinator == 'AND'
 
         # Early exit for OR conditions
-        return true if result && previous_combinator == "OR"
+        return true if result && previous_combinator == 'OR'
       end
 
       result || false
@@ -278,10 +274,10 @@ module ToggleCraft
       }
 
       case flag[:type]
-      when "multivariate"
+      when 'multivariate'
         metadata[:variants] = flag[:variants]
         metadata[:default_variant] = flag[:default_variant]
-      when "percentage"
+      when 'percentage'
         metadata[:percentage] = flag[:percentage]
       end
 
@@ -298,11 +294,11 @@ module ToggleCraft
       return default_value unless flag
 
       case flag[:type]
-      when "boolean"
+      when 'boolean'
         evaluate_boolean(flag_key, context, default_value)
-      when "multivariate"
+      when 'multivariate'
         evaluate_multivariate(flag_key, context, default_value)
-      when "percentage"
+      when 'percentage'
         evaluate_percentage(flag_key, context, default_value)
       else
         warn "[ToggleCraft] Unknown flag type: #{flag[:type]}"

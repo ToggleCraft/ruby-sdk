@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require "http"
-require "json"
+require 'http'
+require 'json'
 
 module ToggleCraft
   # SSE (Server-Sent Events) connection manager
@@ -14,14 +14,14 @@ module ToggleCraft
     # @param sdk_key [String] SDK key for authentication
     # @param options [Hash] Connection options
     def initialize(url:, sdk_key:, **options)
-      @url = url.sub(/\/cable$/, "") # Remove /cable if present
+      @url = url.sub(%r{/cable$}, '') # Remove /cable if present
       @sdk_key = sdk_key
       @options = {
         reconnect_interval: 1,
         max_reconnect_interval: 30,
         max_reconnect_attempts: 10,
         slow_reconnect_interval: 60,
-        heartbeat_domain: "https://togglecraft.io",
+        heartbeat_domain: 'https://togglecraft.io',
         heartbeat_interval: 300, # 5 minutes
         debug: false
       }.merge(options)
@@ -55,7 +55,7 @@ module ToggleCraft
     # Disconnect from SSE server
     # @return [void]
     def disconnect
-      log "Disconnecting"
+      log 'Disconnecting'
       @should_reconnect = false
       @connection_id = nil
       stop_heartbeat
@@ -83,13 +83,11 @@ module ToggleCraft
     # Start SSE connection in background thread
     def start_connection
       @connection_thread = Thread.new do
-        begin
-          connect_sse
-        rescue StandardError => e
-          log "Connection error: #{e.message}"
-          handle_error(e)
-          handle_disconnection
-        end
+        connect_sse
+      rescue StandardError => e
+        log "Connection error: #{e.message}"
+        handle_error(e)
+        handle_disconnection
       end
       @connection_thread.abort_on_exception = false
     end
@@ -106,17 +104,15 @@ module ToggleCraft
     def connect_sse
       # Build SSE URL with channel identifier
       channel_identifier = JSON.generate({
-        channel: "FlagsChannel",
-        sdk_key: @sdk_key
-      })
+                                           channel: 'FlagsChannel',
+                                           sdk_key: @sdk_key
+                                         })
 
       sse_url = "#{@url}/events?identifier=#{CGI.escape(channel_identifier)}"
       log "Connecting to #{sse_url}"
 
       HTTP.get(sse_url) do |response|
-        unless response.status.success?
-          raise "HTTP #{response.status}: #{response.status.reason}"
-        end
+        raise "HTTP #{response.status}: #{response.status.reason}" unless response.status.success?
 
         @connected = true
         @reconnect_attempts = 0
@@ -124,7 +120,7 @@ module ToggleCraft
         start_heartbeat
 
         # Read SSE stream
-        buffer = ""
+        buffer = ''
         response.body.each do |chunk|
           buffer += chunk
 
@@ -151,10 +147,10 @@ module ToggleCraft
       data = nil
 
       lines.each do |line|
-        if line.start_with?("event:")
-          event_type = line.sub("event:", "").strip
-        elsif line.start_with?("data:")
-          data = line.sub("data:", "").strip
+        if line.start_with?('event:')
+          event_type = line.sub('event:', '').strip
+        elsif line.start_with?('data:')
+          data = line.sub('data:', '').strip
         end
       end
 
@@ -201,8 +197,10 @@ module ToggleCraft
         log "Max fast reconnection attempts reached, switching to slow mode (every #{interval}s)"
       else
         @reconnect_attempts += 1
-        interval = [@options[:reconnect_interval] * (2**(@reconnect_attempts - 1)), @options[:max_reconnect_interval]].min
-        log "Scheduling reconnection attempt #{@reconnect_attempts}/#{@options[:max_reconnect_attempts]} in #{interval}s"
+        interval = [@options[:reconnect_interval] * (2**(@reconnect_attempts - 1)),
+                    @options[:max_reconnect_interval]].min
+        log "Scheduling reconnection attempt #{@reconnect_attempts}/" \
+            "#{@options[:max_reconnect_attempts]} in #{interval}s"
       end
 
       Thread.new do
@@ -241,19 +239,19 @@ module ToggleCraft
 
       @heartbeat_timer.kill if @heartbeat_timer.alive?
       @heartbeat_timer = nil
-      log "Heartbeat stopped"
+      log 'Heartbeat stopped'
     end
 
     # Send heartbeat via HTTP POST
     # CRITICAL: Only send when connection is actually established
     def send_heartbeat
       unless @connected
-        log "Skipping heartbeat - not connected"
+        log 'Skipping heartbeat - not connected'
         return
       end
 
       unless @connection_id
-        log "Skipping heartbeat - connection ID not yet received"
+        log 'Skipping heartbeat - connection ID not yet received'
         return
       end
 
@@ -262,19 +260,19 @@ module ToggleCraft
         log "Sending heartbeat to #{heartbeat_url}"
 
         response = HTTP.timeout(10)
-                      .headers(
-                        "Content-Type" => "application/json",
-                        "X-SDK-Key" => @sdk_key,
-                        "X-Connection-ID" => @connection_id
-                      )
-                      .post(heartbeat_url)
+                       .headers(
+                         'Content-Type' => 'application/json',
+                         'X-SDK-Key' => @sdk_key,
+                         'X-Connection-ID' => @connection_id
+                       )
+                       .post(heartbeat_url)
 
         if response.status.success?
           data = JSON.parse(response.body.to_s)
           log "Heartbeat successful: #{data}"
         elsif response.status.code == 404
           # Connection not found on server - reconnect
-          log "Connection not found on server, disconnecting and reconnecting"
+          log 'Connection not found on server, disconnecting and reconnecting'
           disconnect
           @should_reconnect = true
           schedule_reconnection

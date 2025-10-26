@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "cache_adapters/memory_adapter"
+require_relative 'cache_adapters/memory_adapter'
 
 module ToggleCraft
   # Cache manager with TTL support and multiple adapters
@@ -82,9 +82,9 @@ module ToggleCraft
     def all_flags
       flags = {}
       @adapter.keys.each do |key|
-        next unless key.start_with?("flag:")
+        next unless key.start_with?('flag:')
 
-        flag_key = key.sub("flag:", "")
+        flag_key = key.sub('flag:', '')
         value = get(key)
         flags[flag_key] = value if value
       end

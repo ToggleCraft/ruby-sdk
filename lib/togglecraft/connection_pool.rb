@@ -17,7 +17,7 @@ module ToggleCraft
       def get_connection(config)
         # If connection sharing is disabled, return nil to create a dedicated connection
         unless config[:share_connection]
-          log "Connection sharing disabled for this client"
+          log 'Connection sharing disabled for this client'
           return nil
         end
 
@@ -53,7 +53,7 @@ module ToggleCraft
         return config[:connection_pool_key] if config[:connection_pool_key]
 
         # Generate key from connection parameters
-        url = config[:url] || "https://sse.togglecraft.io"
+        url = config[:url] || 'https://sse.togglecraft.io'
         sdk_key = config[:sdk_key]
         "#{url}:#{sdk_key}"
       end

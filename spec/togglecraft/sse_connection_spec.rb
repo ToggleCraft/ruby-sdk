@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 RSpec.describe ToggleCraft::SSEConnection do
-  let(:url) { "https://test.togglecraft.io" }
-  let(:sdk_key) { "test-sdk-key-123" }
+  let(:url) { 'https://test.togglecraft.io' }
+  let(:sdk_key) { 'test-sdk-key-123' }
   let(:connection) do
     described_class.new(
       url: url,
@@ -18,20 +18,20 @@ RSpec.describe ToggleCraft::SSEConnection do
     connection.disconnect
   end
 
-  describe "#initialize" do
-    it "initializes with required parameters" do
+  describe '#initialize' do
+    it 'initializes with required parameters' do
       expect(connection.url).to eq(url)
       expect(connection.sdk_key).to eq(sdk_key)
       expect(connection.connected).to be false
     end
 
-    it "removes /cable suffix from URL" do
-      conn = described_class.new(url: "https://test.io/cable", sdk_key: "key")
-      expect(conn.url).to eq("https://test.io")
+    it 'removes /cable suffix from URL' do
+      conn = described_class.new(url: 'https://test.io/cable', sdk_key: 'key')
+      expect(conn.url).to eq('https://test.io')
       conn.disconnect
     end
 
-    it "sets default options" do
+    it 'sets default options' do
       conn = described_class.new(url: url, sdk_key: sdk_key)
       expect(conn.instance_variable_get(:@options)[:reconnect_interval]).to eq(1)
       expect(conn.instance_variable_get(:@options)[:heartbeat_interval]).to eq(300)
@@ -39,31 +39,31 @@ RSpec.describe ToggleCraft::SSEConnection do
     end
   end
 
-  describe "#connected?" do
-    it "returns false when not connected" do
+  describe '#connected?' do
+    it 'returns false when not connected' do
       expect(connection.connected?).to be false
     end
 
-    it "returns true when connected" do
+    it 'returns true when connected' do
       connection.instance_variable_set(:@connected, true)
       expect(connection.connected?).to be true
     end
   end
 
-  describe "#disconnect" do
-    it "sets connected to false" do
+  describe '#disconnect' do
+    it 'sets connected to false' do
       connection.instance_variable_set(:@connected, true)
       connection.disconnect
       expect(connection.connected?).to be false
     end
 
-    it "clears connection_id" do
-      connection.instance_variable_set(:@connection_id, "test-id")
+    it 'clears connection_id' do
+      connection.instance_variable_set(:@connection_id, 'test-id')
       connection.disconnect
       expect(connection.connection_id).to be_nil
     end
 
-    it "stops heartbeat" do
+    it 'stops heartbeat' do
       heartbeat_timer = Thread.new { sleep }
       connection.instance_variable_set(:@heartbeat_timer, heartbeat_timer)
 
@@ -73,14 +73,14 @@ RSpec.describe ToggleCraft::SSEConnection do
       expect(heartbeat_timer.alive?).to be false
     end
 
-    it "sets should_reconnect to false" do
+    it 'sets should_reconnect to false' do
       connection.disconnect
       expect(connection.instance_variable_get(:@should_reconnect)).to be false
     end
   end
 
-  describe "SSE message processing" do
-    it "processes SSE messages with data" do
+  describe 'SSE message processing' do
+    it 'processes SSE messages with data' do
       messages = []
       conn = described_class.new(
         url: url,
@@ -92,23 +92,23 @@ RSpec.describe ToggleCraft::SSEConnection do
       conn.send(:process_sse_message, message.chomp("\n\n"))
 
       expect(messages.length).to eq(1)
-      expect(messages.first[:test]).to eq("value")
+      expect(messages.first[:test]).to eq('value')
 
       conn.disconnect
     end
 
-    it "extracts connection_id from messages" do
+    it 'extracts connection_id from messages' do
       conn = described_class.new(url: url, sdk_key: sdk_key)
 
-      message = "data: {\"connection_id\":\"conn-123\"}"
+      message = 'data: {"connection_id":"conn-123"}'
       conn.send(:process_sse_message, message)
 
-      expect(conn.connection_id).to eq("conn-123")
+      expect(conn.connection_id).to eq('conn-123')
 
       conn.disconnect
     end
 
-    it "handles event type and data" do
+    it 'handles event type and data' do
       messages = []
       conn = described_class.new(
         url: url,
@@ -120,12 +120,12 @@ RSpec.describe ToggleCraft::SSEConnection do
       conn.send(:process_sse_message, message)
 
       expect(messages.length).to eq(1)
-      expect(messages.first[:type]).to eq("version_update")
+      expect(messages.first[:type]).to eq('version_update')
 
       conn.disconnect
     end
 
-    it "ignores messages without data" do
+    it 'ignores messages without data' do
       messages = []
       conn = described_class.new(
         url: url,
@@ -133,13 +133,13 @@ RSpec.describe ToggleCraft::SSEConnection do
         on_message: ->(msg) { messages << msg }
       )
 
-      conn.send(:process_sse_message, "event: ping")
+      conn.send(:process_sse_message, 'event: ping')
       expect(messages).to be_empty
 
       conn.disconnect
     end
 
-    it "handles invalid JSON gracefully" do
+    it 'handles invalid JSON gracefully' do
       messages = []
       conn = described_class.new(
         url: url,
@@ -147,9 +147,9 @@ RSpec.describe ToggleCraft::SSEConnection do
         on_message: ->(msg) { messages << msg }
       )
 
-      expect {
-        conn.send(:process_sse_message, "data: {invalid json}")
-      }.not_to raise_error
+      expect do
+        conn.send(:process_sse_message, 'data: {invalid json}')
+      end.not_to raise_error
 
       expect(messages).to be_empty
 
@@ -157,33 +157,33 @@ RSpec.describe ToggleCraft::SSEConnection do
     end
   end
 
-  describe "heartbeat mechanism" do
-    it "sends heartbeat with correct headers" do
-      stub_request(:post, "https://togglecraft.io/api/v1/heartbeat")
+  describe 'heartbeat mechanism' do
+    it 'sends heartbeat with correct headers' do
+      stub_request(:post, 'https://togglecraft.io/api/v1/heartbeat')
         .with(
           headers: {
-            "X-SDK-Key" => sdk_key,
-            "X-Connection-ID" => "test-conn-id"
+            'X-SDK-Key' => sdk_key,
+            'X-Connection-ID' => 'test-conn-id'
           }
         )
         .to_return(status: 200, body: '{"status":"ok"}')
 
       connection.instance_variable_set(:@connected, true)
-      connection.instance_variable_set(:@connection_id, "test-conn-id")
+      connection.instance_variable_set(:@connection_id, 'test-conn-id')
 
       connection.send(:send_heartbeat)
 
-      expect(WebMock).to have_requested(:post, "https://togglecraft.io/api/v1/heartbeat")
+      expect(WebMock).to have_requested(:post, 'https://togglecraft.io/api/v1/heartbeat')
     end
 
-    it "skips heartbeat when not connected" do
+    it 'skips heartbeat when not connected' do
       connection.instance_variable_set(:@connected, false)
 
       expect(HTTP).not_to receive(:timeout)
       connection.send(:send_heartbeat)
     end
 
-    it "skips heartbeat when connection_id is nil" do
+    it 'skips heartbeat when connection_id is nil' do
       connection.instance_variable_set(:@connected, true)
       connection.instance_variable_set(:@connection_id, nil)
 
@@ -191,12 +191,12 @@ RSpec.describe ToggleCraft::SSEConnection do
       connection.send(:send_heartbeat)
     end
 
-    it "handles 404 response by reconnecting" do
-      stub_request(:post, "https://togglecraft.io/api/v1/heartbeat")
+    it 'handles 404 response by reconnecting' do
+      stub_request(:post, 'https://togglecraft.io/api/v1/heartbeat')
         .to_return(status: 404, body: '{"error":"not_found"}')
 
       connection.instance_variable_set(:@connected, true)
-      connection.instance_variable_set(:@connection_id, "test-id")
+      connection.instance_variable_set(:@connection_id, 'test-id')
 
       connection.send(:send_heartbeat)
 
@@ -205,24 +205,24 @@ RSpec.describe ToggleCraft::SSEConnection do
       expect(connection.instance_variable_get(:@should_reconnect)).to be true
     end
 
-    it "handles heartbeat errors gracefully" do
-      stub_request(:post, "https://togglecraft.io/api/v1/heartbeat")
-        .to_raise(StandardError.new("Network error"))
+    it 'handles heartbeat errors gracefully' do
+      stub_request(:post, 'https://togglecraft.io/api/v1/heartbeat')
+        .to_raise(StandardError.new('Network error'))
 
       connection.instance_variable_set(:@connected, true)
-      connection.instance_variable_set(:@connection_id, "test-id")
+      connection.instance_variable_set(:@connection_id, 'test-id')
 
-      expect {
+      expect do
         connection.send(:send_heartbeat)
-      }.not_to raise_error
+      end.not_to raise_error
 
       # Should still be connected (don't disconnect on heartbeat failure)
       expect(connection.connected?).to be true
     end
   end
 
-  describe "reconnection strategy" do
-    it "uses exponential backoff for fast reconnection" do
+  describe 'reconnection strategy' do
+    it 'uses exponential backoff for fast reconnection' do
       connection.instance_variable_set(:@reconnect_attempts, 0)
       connection.instance_variable_set(:@should_reconnect, true)
 
@@ -236,7 +236,7 @@ RSpec.describe ToggleCraft::SSEConnection do
       expect(connection.instance_variable_get(:@reconnect_attempts)).to eq(1)
     end
 
-    it "switches to slow mode after max attempts" do
+    it 'switches to slow mode after max attempts' do
       connection.instance_variable_set(:@reconnect_attempts, 10) # Max attempts
       connection.instance_variable_set(:@should_reconnect, true)
 
@@ -248,7 +248,7 @@ RSpec.describe ToggleCraft::SSEConnection do
       expect(connection.instance_variable_get(:@reconnect_attempts)).to eq(10)
     end
 
-    it "does not reconnect when should_reconnect is false" do
+    it 'does not reconnect when should_reconnect is false' do
       connection.instance_variable_set(:@should_reconnect, false)
 
       expect(connection).not_to receive(:connect)
@@ -256,8 +256,8 @@ RSpec.describe ToggleCraft::SSEConnection do
     end
   end
 
-  describe "callbacks" do
-    it "calls on_connect callback" do
+  describe 'callbacks' do
+    it 'calls on_connect callback' do
       called = false
       conn = described_class.new(
         url: url,
@@ -271,7 +271,7 @@ RSpec.describe ToggleCraft::SSEConnection do
       conn.disconnect
     end
 
-    it "calls on_disconnect callback" do
+    it 'calls on_disconnect callback' do
       called = false
       conn = described_class.new(
         url: url,
@@ -287,7 +287,7 @@ RSpec.describe ToggleCraft::SSEConnection do
       conn.disconnect
     end
 
-    it "calls on_error callback" do
+    it 'calls on_error callback' do
       error = nil
       conn = described_class.new(
         url: url,
@@ -295,7 +295,7 @@ RSpec.describe ToggleCraft::SSEConnection do
         on_error: ->(e) { error = e }
       )
 
-      test_error = StandardError.new("Test error")
+      test_error = StandardError.new('Test error')
       conn.send(:handle_error, test_error)
 
       expect(error).to eq(test_error)
@@ -303,7 +303,7 @@ RSpec.describe ToggleCraft::SSEConnection do
       conn.disconnect
     end
 
-    it "calls on_message callback" do
+    it 'calls on_message callback' do
       messages = []
       conn = described_class.new(
         url: url,
@@ -311,20 +311,20 @@ RSpec.describe ToggleCraft::SSEConnection do
         on_message: ->(msg) { messages << msg }
       )
 
-      conn.instance_variable_get(:@on_message).call({ test: "data" })
-      expect(messages).to eq([{ test: "data" }])
+      conn.instance_variable_get(:@on_message).call({ test: 'data' })
+      expect(messages).to eq([{ test: 'data' }])
 
       conn.disconnect
     end
   end
 
-  describe "thread management" do
-    it "creates connection thread on connect", skip: "Complex integration test" do
+  describe 'thread management' do
+    it 'creates connection thread on connect', skip: 'Complex integration test' do
       # This would require mocking HTTP.get streaming behavior
       # Skipping for unit tests - would be covered in integration tests
     end
 
-    it "stops threads on disconnect" do
+    it 'stops threads on disconnect' do
       connection_thread = Thread.new { sleep 10 }
       heartbeat_timer = Thread.new { sleep 10 }
 
@@ -339,8 +339,8 @@ RSpec.describe ToggleCraft::SSEConnection do
     end
   end
 
-  describe "#reconnect" do
-    it "disconnects and resets state" do
+  describe '#reconnect' do
+    it 'disconnects and resets state' do
       connection.instance_variable_set(:@connected, true)
       connection.instance_variable_set(:@reconnect_attempts, 5)
       allow(connection).to receive(:start_connection) # Prevent actual connection
@@ -352,7 +352,7 @@ RSpec.describe ToggleCraft::SSEConnection do
       expect(connection.instance_variable_get(:@reconnect_attempts)).to eq(0)
     end
 
-    it "calls connect after disconnect" do
+    it 'calls connect after disconnect' do
       allow(connection).to receive(:start_connection)
       expect(connection).to receive(:start_connection)
 

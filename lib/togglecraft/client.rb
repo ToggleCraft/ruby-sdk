@@ -10,10 +10,10 @@ module ToggleCraft
     # @param sdk_key [String] SDK key for authentication
     # @param options [Hash] Configuration options
     def initialize(sdk_key:, **options)
-      raise ArgumentError, "sdk_key is required" if sdk_key.nil? || sdk_key.empty?
+      raise ArgumentError, 'sdk_key is required' if sdk_key.nil? || sdk_key.empty?
 
       @config = {
-        url: "https://sse.togglecraft.io",
+        url: 'https://sse.togglecraft.io',
         enable_cache: true,
         cache_adapter: :memory,
         cache_ttl: 300, # 5 minutes
@@ -26,7 +26,7 @@ module ToggleCraft
         enable_rollout_stage_polling: true,
         rollout_stage_check_interval: 60,
         fetch_jitter: 1500, # milliseconds
-        api_domain: "https://togglecraft.io"
+        api_domain: 'https://togglecraft.io'
       }.merge(options).merge(sdk_key: sdk_key)
 
       # Initialize components
@@ -72,7 +72,7 @@ module ToggleCraft
           @flags.clear
           cached_flags.each { |k, v| @flags[k] = v }
           @evaluator.update_flags(cached_flags)
-          log "Loaded flags from cache"
+          log 'Loaded flags from cache'
         end
       end
 
@@ -83,7 +83,7 @@ module ToggleCraft
         @connection.connect
       end
 
-      log "Connected to ToggleCraft"
+      log 'Connected to ToggleCraft'
     rescue StandardError => e
       handle_error(e)
       raise
@@ -92,7 +92,7 @@ module ToggleCraft
     # Disconnect from SSE server
     # @return [void]
     def disconnect
-      log "Disconnecting from SSE"
+      log 'Disconnecting from SSE'
       stop_rollout_stage_polling
       @connection.disconnect
       @ready.make_false
@@ -129,10 +129,10 @@ module ToggleCraft
 
       once(:ready, &ready_handler)
 
-      unless ready_latch.wait(timeout)
-        off(:ready, ready_handler)
-        raise Timeout::Error, "Timeout waiting for client to be ready"
-      end
+      return if ready_latch.wait(timeout)
+
+      off(:ready, ready_handler)
+      raise Timeout::Error, 'Timeout waiting for client to be ready'
     end
 
     # Evaluate a boolean flag
@@ -253,7 +253,7 @@ module ToggleCraft
     # Clean up resources
     # @return [void]
     def destroy
-      log "Destroying client instance"
+      log 'Destroying client instance'
 
       stop_rollout_stage_polling
 
@@ -279,7 +279,7 @@ module ToggleCraft
     # Handle SSE connection event
     # @return [void]
     def handle_connect
-      log "SSE connected"
+      log 'SSE connected'
     end
 
     # Handle SSE disconnection event
@@ -304,7 +304,7 @@ module ToggleCraft
       log "Received message: #{payload}"
 
       # Handle version update notification
-      if payload[:type] == "version_update"
+      if payload[:type] == 'version_update'
         handle_version_update(payload)
         return
       end
@@ -324,7 +324,7 @@ module ToggleCraft
       if shared_connection
         @connection = shared_connection
         @using_shared_connection = true
-        log "Using shared SSE connection"
+        log 'Using shared SSE connection'
       else
         # Create dedicated SSE connection
         @connection = SSEConnection.new(
@@ -342,7 +342,7 @@ module ToggleCraft
           on_error: method(:handle_error)
         )
         @using_shared_connection = false
-        log "Using dedicated SSE connection"
+        log 'Using dedicated SSE connection'
       end
     end
 
@@ -370,7 +370,7 @@ module ToggleCraft
       is_initial_connection = @current_version.get.nil?
       jitter = is_initial_connection ? 0 : Utils.generate_jitter(@config[:fetch_jitter])
 
-      if jitter > 0
+      if jitter.positive?
         log "Applying #{jitter}ms jitter before fetching"
         sleep(jitter.to_f / 1000)
       end
@@ -386,7 +386,7 @@ module ToggleCraft
       return if @fetch_in_progress.true?
 
       unless @project_key.get && @environment_key.get
-        log "Project/environment keys not available yet, cannot fetch"
+        log 'Project/environment keys not available yet, cannot fetch'
         return
       end
 
@@ -398,9 +398,7 @@ module ToggleCraft
 
         response = HTTP.timeout(10).get(versioned_url)
 
-        unless response.status.success?
-          raise "HTTP #{response.status}: #{response.status.reason}"
-        end
+        raise "HTTP #{response.status}: #{response.status.reason}" unless response.status.success?
 
         payload = JSON.parse(response.body.to_s, symbolize_names: true)
         process_flags_payload(payload)
@@ -418,7 +416,7 @@ module ToggleCraft
     # @param payload [Hash] Flags payload
     # @return [void]
     def process_flags_payload(payload)
-      log "Processing flags payload"
+      log 'Processing flags payload'
 
       @flags.clear
       payload[:flags]&.each { |k, v| @flags[k] = v }
@@ -452,7 +450,7 @@ module ToggleCraft
       @rollout_stage_percentages = {}
 
       @flags.each do |flag_key, flag|
-        next unless flag[:type] == "percentage"
+        next unless flag[:type] == 'percentage'
         next unless flag[:rollout_stages]&.any?
 
         @rollout_stage_percentages[flag_key] = @evaluator.current_percentage_for_flag(flag)
@@ -485,7 +483,7 @@ module ToggleCraft
 
       @rollout_stage_timer.kill if @rollout_stage_timer.alive?
       @rollout_stage_timer = nil
-      log "Stopped rollout stage polling"
+      log 'Stopped rollout stage polling'
     end
 
     # Check for rollout stage changes
@@ -494,22 +492,22 @@ module ToggleCraft
       changed_flags = []
 
       @flags.each do |flag_key, flag|
-        next unless flag[:type] == "percentage"
+        next unless flag[:type] == 'percentage'
         next unless flag[:rollout_stages]&.any?
 
         old_percentage = @rollout_stage_percentages[flag_key]
         new_percentage = @evaluator.current_percentage_for_flag(flag)
 
-        if old_percentage != new_percentage
-          @rollout_stage_percentages[flag_key] = new_percentage
-          changed_flags << {
-            key: flag_key,
-            old_percentage: old_percentage,
-            new_percentage: new_percentage
-          }
+        next unless old_percentage != new_percentage
 
-          log "Rollout stage changed for #{flag_key}: #{old_percentage}% → #{new_percentage}%"
-        end
+        @rollout_stage_percentages[flag_key] = new_percentage
+        changed_flags << {
+          key: flag_key,
+          old_percentage: old_percentage,
+          new_percentage: new_percentage
+        }
+
+        log "Rollout stage changed for #{flag_key}: #{old_percentage}% → #{new_percentage}%"
       end
 
       return unless changed_flags.any?
@@ -519,9 +517,9 @@ module ToggleCraft
 
       # Emit rollout stage changed event
       emit(:rollout_stage_changed, {
-        flags: changed_flags,
-        timestamp: Time.now.iso8601
-      })
+             flags: changed_flags,
+             timestamp: Time.now.iso8601
+           })
     end
 
     # Clear evaluation cache for specific flags
@@ -552,11 +550,9 @@ module ToggleCraft
       handlers = @listeners_mutex.synchronize { @listeners[event]&.dup || [] }
 
       handlers.each do |handler|
-        begin
-          handler.call(*args)
-        rescue StandardError => e
-          warn "Error in #{event} listener: #{e.message}"
-        end
+        handler.call(*args)
+      rescue StandardError => e
+        warn "Error in #{event} listener: #{e.message}"
       end
     end
 

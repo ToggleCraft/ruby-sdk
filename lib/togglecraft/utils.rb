@@ -19,7 +19,7 @@ module ToggleCraft
       hash = 0
       key.to_s.each_char do |char|
         hash = ((hash << 5) - hash) + char.ord
-        hash = hash & hash # Convert to 32-bit integer
+        hash &= hash # Convert to 32-bit integer
       end
       hash.abs % 100
     end
@@ -34,7 +34,7 @@ module ToggleCraft
       return nil unless obj && path
       return nil if path.to_s.strip.empty?
 
-      keys = path.to_s.split(".")
+      keys = path.to_s.split('.')
       current = obj
 
       keys.each do |key|
@@ -54,8 +54,8 @@ module ToggleCraft
     # @param version2 [String] Second version
     # @return [Integer] -1, 0, or 1
     def self.compare_semver(version1, version2)
-      v1_parts = version1.to_s.split(".").map(&:to_i)
-      v2_parts = version2.to_s.split(".").map(&:to_i)
+      v1_parts = version1.to_s.split('.').map(&:to_i)
+      v2_parts = version2.to_s.split('.').map(&:to_i)
 
       3.times do |i|
         part1 = v1_parts[i] || 0
@@ -84,7 +84,7 @@ module ToggleCraft
     # @param context [Hash] The evaluation context
     # @return [String] A unique cache key
     def self.create_cache_key(flag_key, context)
-      user_id = context.dig(:user, :id) || context.dig(:user, :email) || "anonymous"
+      user_id = context.dig(:user, :id) || context.dig(:user, :email) || 'anonymous'
       "#{flag_key}:#{user_id}"
     end
 
@@ -97,58 +97,56 @@ module ToggleCraft
     # @return [Boolean] Whether the condition passes
     def self.evaluate_operator(attribute_value, operator, condition_values)
       # Handle nil/null values
-      if attribute_value.nil?
-        return %w[not_equals not_in].include?(operator)
-      end
+      return %w[not_equals not_in].include?(operator) if attribute_value.nil?
 
       first_value = condition_values[0]
       attribute_str = attribute_value.to_s.downcase
       value_str = first_value.to_s.downcase
 
       case operator
-      when "equals"
+      when 'equals'
         attribute_str == value_str
 
-      when "not_equals"
+      when 'not_equals'
         attribute_str != value_str
 
-      when "contains"
+      when 'contains'
         attribute_str.include?(value_str)
 
-      when "not_contains"
+      when 'not_contains'
         !attribute_str.include?(value_str)
 
-      when "starts_with"
+      when 'starts_with'
         attribute_str.start_with?(value_str)
 
-      when "ends_with"
+      when 'ends_with'
         attribute_str.end_with?(value_str)
 
-      when "in"
+      when 'in'
         condition_values.any? { |v| v.to_s.downcase == attribute_str }
 
-      when "not_in"
-        !condition_values.any? { |v| v.to_s.downcase == attribute_str }
+      when 'not_in'
+        condition_values.none? { |v| v.to_s.downcase == attribute_str }
 
-      when "gt"
+      when 'gt'
         attribute_value.to_f > first_value.to_f
 
-      when "gte"
+      when 'gte'
         attribute_value.to_f >= first_value.to_f
 
-      when "lt"
+      when 'lt'
         attribute_value.to_f < first_value.to_f
 
-      when "lte"
+      when 'lte'
         attribute_value.to_f <= first_value.to_f
 
-      when "between"
+      when 'between'
         return false if condition_values.length < 2
 
         num = attribute_value.to_f
-        num >= condition_values[0].to_f && num <= condition_values[1].to_f
+        num.between?(condition_values[0].to_f, condition_values[1].to_f)
 
-      when "regex"
+      when 'regex'
         begin
           regex = Regexp.new(first_value.to_s)
           regex.match?(attribute_value.to_s)
@@ -156,19 +154,19 @@ module ToggleCraft
           false
         end
 
-      when "semver_eq"
-        compare_semver(attribute_value, first_value) == 0
+      when 'semver_eq'
+        compare_semver(attribute_value, first_value).zero?
 
-      when "semver_gt"
-        compare_semver(attribute_value, first_value) > 0
+      when 'semver_gt'
+        compare_semver(attribute_value, first_value).positive?
 
-      when "semver_gte"
+      when 'semver_gte'
         compare_semver(attribute_value, first_value) >= 0
 
-      when "semver_lt"
-        compare_semver(attribute_value, first_value) < 0
+      when 'semver_lt'
+        compare_semver(attribute_value, first_value).negative?
 
-      when "semver_lte"
+      when 'semver_lte'
         compare_semver(attribute_value, first_value) <= 0
 
       else

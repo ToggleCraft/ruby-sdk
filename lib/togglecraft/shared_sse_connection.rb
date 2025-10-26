@@ -27,15 +27,15 @@ module ToggleCraft
       @clients.add(client)
 
       # If connection is already established, simulate initialization for new client
-      if connected? && @last_payload
-        log "Connection already established - simulating initialization for new client"
+      return unless connected? && @last_payload
 
-        # Simulate connection event
-        client.handle_connect if client.respond_to?(:handle_connect)
+      log 'Connection already established - simulating initialization for new client'
 
-        # Send cached flags
-        client.handle_flags_update(@last_payload) if client.respond_to?(:handle_flags_update)
-      end
+      # Simulate connection event
+      client.handle_connect if client.respond_to?(:handle_connect)
+
+      # Send cached flags
+      client.handle_flags_update(@last_payload) if client.respond_to?(:handle_flags_update)
     end
 
     # Remove a client from this shared connection
@@ -46,11 +46,11 @@ module ToggleCraft
       @clients.delete(client)
 
       # If no more clients, clean up the connection
-      if @clients.empty?
-        log "No more clients, closing shared connection"
-        cleanup
-        @on_empty_callback&.call
-      end
+      return unless @clients.empty?
+
+      log 'No more clients, closing shared connection'
+      cleanup
+      @on_empty_callback&.call
     end
 
     # Connect to the SSE server
@@ -59,7 +59,7 @@ module ToggleCraft
     def connect(client_to_add = nil)
       # If already connecting, wait for completion
       if @is_connecting.value
-        log "Connection already in progress, waiting..."
+        log 'Connection already in progress, waiting...'
         # Just add the client, connection will complete
         add_client(client_to_add) if client_to_add
         return
@@ -67,7 +67,7 @@ module ToggleCraft
 
       # If already connected, just add the client
       if connected?
-        log "Already connected"
+        log 'Already connected'
         add_client(client_to_add) if client_to_add
         return
       end
@@ -85,14 +85,14 @@ module ToggleCraft
     # Disconnect from the SSE server
     # @return [void]
     def disconnect
-      log "Disconnect called on shared connection"
+      log 'Disconnect called on shared connection'
       @connection&.disconnect
     end
 
     # Force disconnect (used by pool cleanup)
     # @return [void]
     def force_disconnect
-      log "Force disconnecting shared connection"
+      log 'Force disconnecting shared connection'
       @connection&.disconnect
       @clients.clear
     end
@@ -100,7 +100,7 @@ module ToggleCraft
     # Reconnect to the SSE server
     # @return [void]
     def reconnect
-      log "Reconnecting shared connection"
+      log 'Reconnecting shared connection'
 
       # Notify all clients about reconnection
       @clients.each do |client|
@@ -117,7 +117,7 @@ module ToggleCraft
     # Check if connected
     # @return [Boolean]
     def connected?
-      @connection && @connection.connected?
+      @connection&.connected?
     end
 
     # Get the number of connected clients
@@ -138,7 +138,10 @@ module ToggleCraft
     # @return [void]
     def set_debug(enabled)
       @debug = enabled
-      @connection.instance_variable_set(:@options, @connection.instance_variable_get(:@options).merge(debug: enabled)) if @connection
+      return unless @connection
+
+      @connection.instance_variable_set(:@options,
+                                        @connection.instance_variable_get(:@options).merge(debug: enabled))
     end
 
     private
@@ -146,7 +149,7 @@ module ToggleCraft
     # Create the actual SSE connection
     # @return [void]
     def create_connection
-      log "Creating new SSE connection"
+      log 'Creating new SSE connection'
 
       @connection = SSEConnection.new(
         url: @config[:url],
@@ -190,7 +193,7 @@ module ToggleCraft
     # Handle SSE connection
     # @return [void]
     def handle_connect
-      log "SSE connected"
+      log 'SSE connected'
 
       # Notify all clients
       @clients.each do |client|
@@ -207,7 +210,7 @@ module ToggleCraft
     # Handle SSE disconnection
     # @return [void]
     def handle_disconnect
-      log "SSE disconnected"
+      log 'SSE disconnected'
 
       # Notify all clients
       @clients.each do |client|
@@ -242,7 +245,7 @@ module ToggleCraft
     # Clean up resources
     # @return [void]
     def cleanup
-      log "Cleaning up shared connection"
+      log 'Cleaning up shared connection'
 
       @connection&.disconnect
       @connection = nil

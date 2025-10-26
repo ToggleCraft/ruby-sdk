@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    togglecraft (0.1.0)
+    togglecraft (1.0.0)
       concurrent-ruby (~> 1.2)
       http (~> 5.0)
 

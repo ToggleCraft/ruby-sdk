@@ -1,0 +1,29 @@
+# RSpec test artifacts
+.rspec_status
+
+# SimpleCov coverage reports
+coverage/
+
+# RubyGems built gems
+*.gem
+
+# Bundler
+.bundle/
+vendor/bundle/
+
+# Temporary files
+tmp/
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log

@@ -33,10 +33,10 @@ module ToggleCraft
       @should_reconnect = true
 
       # Callbacks
-      @on_message = options[:on_message] || proc {}
-      @on_connect = options[:on_connect] || proc {}
-      @on_disconnect = options[:on_disconnect] || proc {}
-      @on_error = options[:on_error] || proc {}
+      @on_message = options[:on_message] || proc { }
+      @on_connect = options[:on_connect] || proc { }
+      @on_disconnect = options[:on_disconnect] || proc { }
+      @on_error = options[:on_error] || proc { }
 
       # Threads
       @connection_thread = nil
@@ -204,8 +204,8 @@ module ToggleCraft
         log "Max fast reconnection attempts reached, switching to slow mode (every #{interval}s)"
       else
         @reconnect_attempts += 1
-        interval = [@options[:reconnect_interval] * (2**(@reconnect_attempts - 1)),
-                    @options[:max_reconnect_interval]].min
+        interval = [ @options[:reconnect_interval] * (2**(@reconnect_attempts - 1)),
+                    @options[:max_reconnect_interval] ].min
         log "Scheduling reconnection attempt #{@reconnect_attempts}/" \
             "#{@options[:max_reconnect_attempts]} in #{interval}s"
       end
@@ -263,7 +263,8 @@ module ToggleCraft
       end
 
       begin
-        heartbeat_url = "#{@options[:heartbeat_domain]}/api/v1/heartbeat"
+        # Heartbeat always goes to production API (hardcoded)
+        heartbeat_url = "https://togglecraft.io/api/v1/heartbeat"
         log "Sending heartbeat to #{heartbeat_url}"
 
         response = HTTP.timeout(10)

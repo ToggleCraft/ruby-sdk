@@ -26,7 +26,8 @@ module ToggleCraft
         enable_rollout_stage_polling: true,
         rollout_stage_check_interval: 60,
         fetch_jitter: 1500, # milliseconds
-        api_domain: 'https://togglecraft.io'
+        api_domain: 'https://togglecraft.io',
+        heartbeat_domain: 'https://togglecraft.io' # Default heartbeat domain
       }.merge(options).merge(sdk_key: sdk_key)
 
       # Initialize components
@@ -392,7 +393,8 @@ module ToggleCraft
       @fetch_in_progress.make_true
 
       begin
-        versioned_url = "#{@config[:api_domain]}/api/v1/flags/#{@project_key.get}/#{@environment_key.get}/v/#{version}"
+        # API domain always hardcoded to production
+        versioned_url = "https://togglecraft.io/api/v1/flags/#{@project_key.get}/#{@environment_key.get}/v/#{version}"
         log "Fetching flags from #{versioned_url}"
 
         response = HTTP.timeout(10).get(versioned_url)

@@ -334,7 +334,6 @@ module ToggleCraft
           max_reconnect_interval: @config[:max_reconnect_interval],
           max_reconnect_attempts: @config[:max_reconnect_attempts],
           slow_reconnect_interval: @config[:slow_reconnect_interval],
-          heartbeat_domain: @config[:heartbeat_domain],
           debug: @config[:debug],
           on_message: method(:handle_flags_update),
           on_connect: method(:handle_connect),

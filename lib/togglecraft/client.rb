@@ -429,6 +429,9 @@ module ToggleCraft
       # Update cache
       @cache&.set_all_flags(payload[:flags] || {})
 
+      # Clear evaluation cache for all updated flags
+      clear_evaluation_cache_for_flags(payload[:flags]&.keys || [])
+
       # Initialize rollout stage tracking
       initialize_rollout_stage_tracking
 

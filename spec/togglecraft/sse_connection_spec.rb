@@ -312,7 +312,7 @@ RSpec.describe ToggleCraft::SSEConnection do
       )
 
       conn.instance_variable_get(:@on_message).call({ test: 'data' })
-      expect(messages).to eq([{ test: 'data' }])
+      expect(messages).to eq([ { test: 'data' } ])
 
       conn.disconnect
     end

@@ -13,11 +13,11 @@ module ToggleCraft
     def initialize(adapter: :memory, ttl: 300)
       @default_ttl = ttl
       @adapter = case adapter
-                 when :memory
+      when :memory
                    CacheAdapters::MemoryAdapter.new
-                 else
+      else
                    adapter
-                 end
+      end
       @cleanup_thread = nil
       start_cleanup
     end

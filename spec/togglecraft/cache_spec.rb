@@ -48,13 +48,13 @@ RSpec.describe ToggleCraft::Cache do
       cache.set('string', 'text')
       cache.set('number', 123)
       cache.set('hash', { foo: 'bar' })
-      cache.set('array', [1, 2, 3])
+      cache.set('array', [ 1, 2, 3 ])
       cache.set('boolean', true)
 
       expect(cache.get('string')).to eq('text')
       expect(cache.get('number')).to eq(123)
       expect(cache.get('hash')).to eq({ foo: 'bar' })
-      expect(cache.get('array')).to eq([1, 2, 3])
+      expect(cache.get('array')).to eq([ 1, 2, 3 ])
       expect(cache.get('boolean')).to be true
     end
   end

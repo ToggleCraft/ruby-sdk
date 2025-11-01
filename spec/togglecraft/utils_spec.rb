@@ -230,75 +230,75 @@ RSpec.describe ToggleCraft::Utils do
   describe '.evaluate_operator' do
     describe 'equals operator' do
       it 'returns true when values are equal (case-insensitive)' do
-        expect(described_class.evaluate_operator('test', 'equals', ['test'])).to be true
-        expect(described_class.evaluate_operator('Test', 'equals', ['test'])).to be true
-        expect(described_class.evaluate_operator('TEST', 'equals', ['test'])).to be true
+        expect(described_class.evaluate_operator('test', 'equals', [ 'test' ])).to be true
+        expect(described_class.evaluate_operator('Test', 'equals', [ 'test' ])).to be true
+        expect(described_class.evaluate_operator('TEST', 'equals', [ 'test' ])).to be true
       end
 
       it 'returns false when values are not equal' do
-        expect(described_class.evaluate_operator('test', 'equals', ['other'])).to be false
+        expect(described_class.evaluate_operator('test', 'equals', [ 'other' ])).to be false
       end
 
       it 'handles numeric values' do
-        expect(described_class.evaluate_operator(123, 'equals', [123])).to be true
-        expect(described_class.evaluate_operator(123, 'equals', ['123'])).to be true
+        expect(described_class.evaluate_operator(123, 'equals', [ 123 ])).to be true
+        expect(described_class.evaluate_operator(123, 'equals', [ '123' ])).to be true
       end
     end
 
     describe 'not_equals operator' do
       it 'returns false when values are equal' do
-        expect(described_class.evaluate_operator('test', 'not_equals', ['test'])).to be false
+        expect(described_class.evaluate_operator('test', 'not_equals', [ 'test' ])).to be false
       end
 
       it 'returns true when values are not equal' do
-        expect(described_class.evaluate_operator('test', 'not_equals', ['other'])).to be true
+        expect(described_class.evaluate_operator('test', 'not_equals', [ 'other' ])).to be true
       end
 
       it 'returns true for nil values' do
-        expect(described_class.evaluate_operator(nil, 'not_equals', ['test'])).to be true
+        expect(described_class.evaluate_operator(nil, 'not_equals', [ 'test' ])).to be true
       end
     end
 
     describe 'contains operator' do
       it 'returns true when attribute contains value' do
-        expect(described_class.evaluate_operator('hello world', 'contains', ['world'])).to be true
-        expect(described_class.evaluate_operator('HELLO WORLD', 'contains', ['world'])).to be true
+        expect(described_class.evaluate_operator('hello world', 'contains', [ 'world' ])).to be true
+        expect(described_class.evaluate_operator('HELLO WORLD', 'contains', [ 'world' ])).to be true
       end
 
       it 'returns false when attribute does not contain value' do
-        expect(described_class.evaluate_operator('hello world', 'contains', ['xyz'])).to be false
+        expect(described_class.evaluate_operator('hello world', 'contains', [ 'xyz' ])).to be false
       end
     end
 
     describe 'not_contains operator' do
       it 'returns false when attribute contains value' do
-        expect(described_class.evaluate_operator('hello world', 'not_contains', ['world'])).to be false
+        expect(described_class.evaluate_operator('hello world', 'not_contains', [ 'world' ])).to be false
       end
 
       it 'returns true when attribute does not contain value' do
-        expect(described_class.evaluate_operator('hello world', 'not_contains', ['xyz'])).to be true
+        expect(described_class.evaluate_operator('hello world', 'not_contains', [ 'xyz' ])).to be true
       end
     end
 
     describe 'starts_with operator' do
       it 'returns true when attribute starts with value' do
-        expect(described_class.evaluate_operator('hello world', 'starts_with', ['hello'])).to be true
-        expect(described_class.evaluate_operator('HELLO WORLD', 'starts_with', ['hello'])).to be true
+        expect(described_class.evaluate_operator('hello world', 'starts_with', [ 'hello' ])).to be true
+        expect(described_class.evaluate_operator('HELLO WORLD', 'starts_with', [ 'hello' ])).to be true
       end
 
       it 'returns false when attribute does not start with value' do
-        expect(described_class.evaluate_operator('hello world', 'starts_with', ['world'])).to be false
+        expect(described_class.evaluate_operator('hello world', 'starts_with', [ 'world' ])).to be false
       end
     end
 
     describe 'ends_with operator' do
       it 'returns true when attribute ends with value' do
-        expect(described_class.evaluate_operator('hello world', 'ends_with', ['world'])).to be true
-        expect(described_class.evaluate_operator('HELLO WORLD', 'ends_with', ['world'])).to be true
+        expect(described_class.evaluate_operator('hello world', 'ends_with', [ 'world' ])).to be true
+        expect(described_class.evaluate_operator('HELLO WORLD', 'ends_with', [ 'world' ])).to be true
       end
 
       it 'returns false when attribute does not end with value' do
-        expect(described_class.evaluate_operator('hello world', 'ends_with', ['hello'])).to be false
+        expect(described_class.evaluate_operator('hello world', 'ends_with', [ 'hello' ])).to be false
       end
     end
 
@@ -313,8 +313,8 @@ RSpec.describe ToggleCraft::Utils do
       end
 
       it 'handles numeric values' do
-        expect(described_class.evaluate_operator(1, 'in', [1, 2, 3])).to be true
-        expect(described_class.evaluate_operator(4, 'in', [1, 2, 3])).to be false
+        expect(described_class.evaluate_operator(1, 'in', [ 1, 2, 3 ])).to be true
+        expect(described_class.evaluate_operator(4, 'in', [ 1, 2, 3 ])).to be false
       end
     end
 
@@ -334,170 +334,170 @@ RSpec.describe ToggleCraft::Utils do
 
     describe 'gt operator' do
       it 'returns true when attribute is greater than value' do
-        expect(described_class.evaluate_operator(10, 'gt', [5])).to be true
-        expect(described_class.evaluate_operator(5.5, 'gt', [5])).to be true
+        expect(described_class.evaluate_operator(10, 'gt', [ 5 ])).to be true
+        expect(described_class.evaluate_operator(5.5, 'gt', [ 5 ])).to be true
       end
 
       it 'returns false when attribute is less than or equal to value' do
-        expect(described_class.evaluate_operator(5, 'gt', [10])).to be false
-        expect(described_class.evaluate_operator(5, 'gt', [5])).to be false
+        expect(described_class.evaluate_operator(5, 'gt', [ 10 ])).to be false
+        expect(described_class.evaluate_operator(5, 'gt', [ 5 ])).to be false
       end
 
       it 'handles string numeric values' do
-        expect(described_class.evaluate_operator('10', 'gt', ['5'])).to be true
+        expect(described_class.evaluate_operator('10', 'gt', [ '5' ])).to be true
       end
     end
 
     describe 'gte operator' do
       it 'returns true when attribute is greater than or equal to value' do
-        expect(described_class.evaluate_operator(10, 'gte', [5])).to be true
-        expect(described_class.evaluate_operator(5, 'gte', [5])).to be true
+        expect(described_class.evaluate_operator(10, 'gte', [ 5 ])).to be true
+        expect(described_class.evaluate_operator(5, 'gte', [ 5 ])).to be true
       end
 
       it 'returns false when attribute is less than value' do
-        expect(described_class.evaluate_operator(5, 'gte', [10])).to be false
+        expect(described_class.evaluate_operator(5, 'gte', [ 10 ])).to be false
       end
     end
 
     describe 'lt operator' do
       it 'returns true when attribute is less than value' do
-        expect(described_class.evaluate_operator(5, 'lt', [10])).to be true
+        expect(described_class.evaluate_operator(5, 'lt', [ 10 ])).to be true
       end
 
       it 'returns false when attribute is greater than or equal to value' do
-        expect(described_class.evaluate_operator(10, 'lt', [5])).to be false
-        expect(described_class.evaluate_operator(5, 'lt', [5])).to be false
+        expect(described_class.evaluate_operator(10, 'lt', [ 5 ])).to be false
+        expect(described_class.evaluate_operator(5, 'lt', [ 5 ])).to be false
       end
     end
 
     describe 'lte operator' do
       it 'returns true when attribute is less than or equal to value' do
-        expect(described_class.evaluate_operator(5, 'lte', [10])).to be true
-        expect(described_class.evaluate_operator(5, 'lte', [5])).to be true
+        expect(described_class.evaluate_operator(5, 'lte', [ 10 ])).to be true
+        expect(described_class.evaluate_operator(5, 'lte', [ 5 ])).to be true
       end
 
       it 'returns false when attribute is greater than value' do
-        expect(described_class.evaluate_operator(10, 'lte', [5])).to be false
+        expect(described_class.evaluate_operator(10, 'lte', [ 5 ])).to be false
       end
     end
 
     describe 'between operator' do
       it 'returns true when attribute is between min and max (inclusive)' do
-        expect(described_class.evaluate_operator(5, 'between', [1, 10])).to be true
-        expect(described_class.evaluate_operator(1, 'between', [1, 10])).to be true
-        expect(described_class.evaluate_operator(10, 'between', [1, 10])).to be true
+        expect(described_class.evaluate_operator(5, 'between', [ 1, 10 ])).to be true
+        expect(described_class.evaluate_operator(1, 'between', [ 1, 10 ])).to be true
+        expect(described_class.evaluate_operator(10, 'between', [ 1, 10 ])).to be true
       end
 
       it 'returns false when attribute is outside range' do
-        expect(described_class.evaluate_operator(0, 'between', [1, 10])).to be false
-        expect(described_class.evaluate_operator(11, 'between', [1, 10])).to be false
+        expect(described_class.evaluate_operator(0, 'between', [ 1, 10 ])).to be false
+        expect(described_class.evaluate_operator(11, 'between', [ 1, 10 ])).to be false
       end
 
       it 'returns false when condition values are insufficient' do
-        expect(described_class.evaluate_operator(5, 'between', [1])).to be false
+        expect(described_class.evaluate_operator(5, 'between', [ 1 ])).to be false
       end
 
       it 'handles decimal values' do
-        expect(described_class.evaluate_operator(5.5, 'between', [5, 6])).to be true
+        expect(described_class.evaluate_operator(5.5, 'between', [ 5, 6 ])).to be true
       end
     end
 
     describe 'regex operator' do
       it 'returns true when attribute matches regex' do
-        expect(described_class.evaluate_operator('test123', 'regex', ['^test\\d+$'])).to be true
-        expect(described_class.evaluate_operator('user@example.com', 'regex', ['^[^@]+@[^@]+$'])).to be true
+        expect(described_class.evaluate_operator('test123', 'regex', [ '^test\\d+$' ])).to be true
+        expect(described_class.evaluate_operator('user@example.com', 'regex', [ '^[^@]+@[^@]+$' ])).to be true
       end
 
       it 'returns false when attribute does not match regex' do
-        expect(described_class.evaluate_operator('test', 'regex', ['^\\d+$'])).to be false
+        expect(described_class.evaluate_operator('test', 'regex', [ '^\\d+$' ])).to be false
       end
 
       it 'returns false for invalid regex' do
-        expect(described_class.evaluate_operator('test', 'regex', ['[invalid'])).to be false
+        expect(described_class.evaluate_operator('test', 'regex', [ '[invalid' ])).to be false
       end
 
       it 'handles complex patterns' do
-        expect(described_class.evaluate_operator('192.168.1.1', 'regex', ['^\\d+\\.\\d+\\.\\d+\\.\\d+$'])).to be true
+        expect(described_class.evaluate_operator('192.168.1.1', 'regex', [ '^\\d+\\.\\d+\\.\\d+\\.\\d+$' ])).to be true
       end
     end
 
     describe 'semver operators' do
       describe 'semver_eq' do
         it 'returns true for equal versions' do
-          expect(described_class.evaluate_operator('1.2.3', 'semver_eq', ['1.2.3'])).to be true
+          expect(described_class.evaluate_operator('1.2.3', 'semver_eq', [ '1.2.3' ])).to be true
         end
 
         it 'returns false for different versions' do
-          expect(described_class.evaluate_operator('1.2.3', 'semver_eq', ['1.2.4'])).to be false
+          expect(described_class.evaluate_operator('1.2.3', 'semver_eq', [ '1.2.4' ])).to be false
         end
       end
 
       describe 'semver_gt' do
         it 'returns true when attribute version is greater' do
-          expect(described_class.evaluate_operator('2.0.0', 'semver_gt', ['1.0.0'])).to be true
-          expect(described_class.evaluate_operator('1.1.0', 'semver_gt', ['1.0.0'])).to be true
+          expect(described_class.evaluate_operator('2.0.0', 'semver_gt', [ '1.0.0' ])).to be true
+          expect(described_class.evaluate_operator('1.1.0', 'semver_gt', [ '1.0.0' ])).to be true
         end
 
         it 'returns false when attribute version is less or equal' do
-          expect(described_class.evaluate_operator('1.0.0', 'semver_gt', ['2.0.0'])).to be false
-          expect(described_class.evaluate_operator('1.0.0', 'semver_gt', ['1.0.0'])).to be false
+          expect(described_class.evaluate_operator('1.0.0', 'semver_gt', [ '2.0.0' ])).to be false
+          expect(described_class.evaluate_operator('1.0.0', 'semver_gt', [ '1.0.0' ])).to be false
         end
       end
 
       describe 'semver_gte' do
         it 'returns true when attribute version is greater or equal' do
-          expect(described_class.evaluate_operator('2.0.0', 'semver_gte', ['1.0.0'])).to be true
-          expect(described_class.evaluate_operator('1.0.0', 'semver_gte', ['1.0.0'])).to be true
+          expect(described_class.evaluate_operator('2.0.0', 'semver_gte', [ '1.0.0' ])).to be true
+          expect(described_class.evaluate_operator('1.0.0', 'semver_gte', [ '1.0.0' ])).to be true
         end
 
         it 'returns false when attribute version is less' do
-          expect(described_class.evaluate_operator('1.0.0', 'semver_gte', ['2.0.0'])).to be false
+          expect(described_class.evaluate_operator('1.0.0', 'semver_gte', [ '2.0.0' ])).to be false
         end
       end
 
       describe 'semver_lt' do
         it 'returns true when attribute version is less' do
-          expect(described_class.evaluate_operator('1.0.0', 'semver_lt', ['2.0.0'])).to be true
+          expect(described_class.evaluate_operator('1.0.0', 'semver_lt', [ '2.0.0' ])).to be true
         end
 
         it 'returns false when attribute version is greater or equal' do
-          expect(described_class.evaluate_operator('2.0.0', 'semver_lt', ['1.0.0'])).to be false
-          expect(described_class.evaluate_operator('1.0.0', 'semver_lt', ['1.0.0'])).to be false
+          expect(described_class.evaluate_operator('2.0.0', 'semver_lt', [ '1.0.0' ])).to be false
+          expect(described_class.evaluate_operator('1.0.0', 'semver_lt', [ '1.0.0' ])).to be false
         end
       end
 
       describe 'semver_lte' do
         it 'returns true when attribute version is less or equal' do
-          expect(described_class.evaluate_operator('1.0.0', 'semver_lte', ['2.0.0'])).to be true
-          expect(described_class.evaluate_operator('1.0.0', 'semver_lte', ['1.0.0'])).to be true
+          expect(described_class.evaluate_operator('1.0.0', 'semver_lte', [ '2.0.0' ])).to be true
+          expect(described_class.evaluate_operator('1.0.0', 'semver_lte', [ '1.0.0' ])).to be true
         end
 
         it 'returns false when attribute version is greater' do
-          expect(described_class.evaluate_operator('2.0.0', 'semver_lte', ['1.0.0'])).to be false
+          expect(described_class.evaluate_operator('2.0.0', 'semver_lte', [ '1.0.0' ])).to be false
         end
       end
     end
 
     describe 'nil attribute handling' do
       it 'returns false for most operators when attribute is nil' do
-        expect(described_class.evaluate_operator(nil, 'equals', ['test'])).to be false
-        expect(described_class.evaluate_operator(nil, 'contains', ['test'])).to be false
-        expect(described_class.evaluate_operator(nil, 'in', ['test'])).to be false
+        expect(described_class.evaluate_operator(nil, 'equals', [ 'test' ])).to be false
+        expect(described_class.evaluate_operator(nil, 'contains', [ 'test' ])).to be false
+        expect(described_class.evaluate_operator(nil, 'in', [ 'test' ])).to be false
       end
 
       it 'returns true for not_equals when attribute is nil' do
-        expect(described_class.evaluate_operator(nil, 'not_equals', ['test'])).to be true
+        expect(described_class.evaluate_operator(nil, 'not_equals', [ 'test' ])).to be true
       end
 
       it 'returns true for not_in when attribute is nil' do
-        expect(described_class.evaluate_operator(nil, 'not_in', ['test'])).to be true
+        expect(described_class.evaluate_operator(nil, 'not_in', [ 'test' ])).to be true
       end
     end
 
     describe 'unknown operator' do
       it 'returns false and warns for unknown operator' do
         expect do
-          result = described_class.evaluate_operator('test', 'unknown_op', ['value'])
+          result = described_class.evaluate_operator('test', 'unknown_op', [ 'value' ])
           expect(result).to be false
         end.to output(/Unknown operator: unknown_op/).to_stderr
       end

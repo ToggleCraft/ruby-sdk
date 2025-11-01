@@ -187,7 +187,7 @@ module ToggleCraft
 
         result = if result.nil?
                    condition_result
-                 else
+        else
                    # Apply combinator logic
                    case previous_combinator
                    when 'OR'
@@ -196,7 +196,7 @@ module ToggleCraft
                      # Default to AND
                      result && condition_result
                    end
-                 end
+        end
 
         previous_combinator = condition[:combinator] || 'AND'
 

@@ -203,7 +203,7 @@ RSpec.describe ToggleCraft::Client do
       it 'accepts context for evaluation' do
         context = { user: { id: '123', role: 'admin' } }
         result = client.enabled?('boolean-flag', context)
-        expect([true, false]).to include(result)
+        expect([ true, false ]).to include(result)
       end
 
       it 'caches evaluation results when cache is enabled' do
@@ -261,7 +261,7 @@ RSpec.describe ToggleCraft::Client do
       it 'evaluates percentage flags' do
         context = { user: { id: '123' } }
         result = client.in_percentage?('percentage-flag', context)
-        expect([true, false]).to include(result)
+        expect([ true, false ]).to include(result)
       end
 
       it 'returns default value for missing flags' do
@@ -297,7 +297,7 @@ RSpec.describe ToggleCraft::Client do
         expect(client.evaluate('boolean-flag')).to be true
         expect(%w[control variant-a]).to include(client.evaluate('multivariate-flag', { user: { id: '123' } }))
         result = client.evaluate('percentage-flag', { user: { id: '123' } })
-        expect([true, false]).to include(result)
+        expect([ true, false ]).to include(result)
       end
 
       it 'returns default for missing flags' do
@@ -396,7 +396,7 @@ RSpec.describe ToggleCraft::Client do
         client.send(:emit, :reconnecting)
         client.send(:emit, :rollout_stage_changed, {})
 
-        expect(events_received).to eq([:ready, :flags_updated, :error, :disconnected, :reconnecting, :rollout_stage_changed])
+        expect(events_received).to eq([ :ready, :flags_updated, :error, :disconnected, :reconnecting, :rollout_stage_changed ])
       end
 
       it 'handles errors in event listeners gracefully' do

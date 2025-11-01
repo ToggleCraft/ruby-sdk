@@ -41,7 +41,7 @@ RSpec.describe ToggleCraft::Evaluator do
                                  rules: [
                                    {
                                      conditions: [
-                                       { attribute: 'user.role', operator: 'equals', values: ['admin'] }
+                                       { attribute: 'user.role', operator: 'equals', values: [ 'admin' ] }
                                      ],
                                      value: true
                                    }
@@ -110,7 +110,7 @@ RSpec.describe ToggleCraft::Evaluator do
                                  rules: [
                                    {
                                      conditions: [
-                                       { attribute: 'user.plan', operator: 'equals', values: ['premium'] }
+                                       { attribute: 'user.plan', operator: 'equals', values: [ 'premium' ] }
                                      ],
                                      variant: 'premium-variant'
                                    }
@@ -179,7 +179,7 @@ RSpec.describe ToggleCraft::Evaluator do
                                  rules: [
                                    {
                                      conditions: [
-                                       { attribute: 'user.beta_tester', operator: 'equals', values: ['true'] }
+                                       { attribute: 'user.beta_tester', operator: 'equals', values: [ 'true' ] }
                                      ],
                                      enabled: true
                                    }
@@ -301,8 +301,8 @@ RSpec.describe ToggleCraft::Evaluator do
     it 'returns true when all AND conditions pass' do
       rule = {
         conditions: [
-          { attribute: 'user.role', operator: 'equals', values: ['admin'], combinator: 'AND' },
-          { attribute: 'user.active', operator: 'equals', values: ['true'], combinator: 'AND' }
+          { attribute: 'user.role', operator: 'equals', values: [ 'admin' ], combinator: 'AND' },
+          { attribute: 'user.active', operator: 'equals', values: [ 'true' ], combinator: 'AND' }
         ]
       }
       context = { user: { role: 'admin', active: 'true' } }
@@ -313,8 +313,8 @@ RSpec.describe ToggleCraft::Evaluator do
     it 'returns false when any AND condition fails' do
       rule = {
         conditions: [
-          { attribute: 'user.role', operator: 'equals', values: ['admin'], combinator: 'AND' },
-          { attribute: 'user.active', operator: 'equals', values: ['true'], combinator: 'AND' }
+          { attribute: 'user.role', operator: 'equals', values: [ 'admin' ], combinator: 'AND' },
+          { attribute: 'user.active', operator: 'equals', values: [ 'true' ], combinator: 'AND' }
         ]
       }
       context = { user: { role: 'admin', active: 'false' } }
@@ -325,8 +325,8 @@ RSpec.describe ToggleCraft::Evaluator do
     it 'returns true when any OR condition passes' do
       rule = {
         conditions: [
-          { attribute: 'user.role', operator: 'equals', values: ['admin'], combinator: 'OR' },
-          { attribute: 'user.role', operator: 'equals', values: ['superuser'], combinator: 'OR' }
+          { attribute: 'user.role', operator: 'equals', values: [ 'admin' ], combinator: 'OR' },
+          { attribute: 'user.role', operator: 'equals', values: [ 'superuser' ], combinator: 'OR' }
         ]
       }
       context = { user: { role: 'superuser' } }
@@ -337,9 +337,9 @@ RSpec.describe ToggleCraft::Evaluator do
     it 'handles mixed AND/OR combinators' do
       rule = {
         conditions: [
-          { attribute: 'user.role', operator: 'equals', values: ['admin'], combinator: 'OR' },
-          { attribute: 'user.department', operator: 'equals', values: ['engineering'], combinator: 'AND' },
-          { attribute: 'user.level', operator: 'gt', values: ['5'] }
+          { attribute: 'user.role', operator: 'equals', values: [ 'admin' ], combinator: 'OR' },
+          { attribute: 'user.department', operator: 'equals', values: [ 'engineering' ], combinator: 'AND' },
+          { attribute: 'user.level', operator: 'gt', values: [ '5' ] }
         ]
       }
 

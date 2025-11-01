@@ -30,12 +30,12 @@ RSpec.describe ToggleCraft::CacheAdapters::MemoryAdapter do
       adapter.set('string', 'text')
       adapter.set('number', 123)
       adapter.set('hash', { foo: 'bar' })
-      adapter.set('array', [1, 2, 3])
+      adapter.set('array', [ 1, 2, 3 ])
 
       expect(adapter.get('string')).to eq('text')
       expect(adapter.get('number')).to eq(123)
       expect(adapter.get('hash')).to eq({ foo: 'bar' })
-      expect(adapter.get('array')).to eq([1, 2, 3])
+      expect(adapter.get('array')).to eq([ 1, 2, 3 ])
     end
   end
 

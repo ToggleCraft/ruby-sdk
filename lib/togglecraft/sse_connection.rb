@@ -224,6 +224,8 @@ module ToggleCraft
 
       @heartbeat_timer = Thread.new do
         loop do
+          break unless @connected  # Exit loop if disconnected
+
           sleep @options[:heartbeat_interval]
 
           # Add random jitter (0-30 seconds)
@@ -232,6 +234,7 @@ module ToggleCraft
 
           send_heartbeat if @connected
         end
+        log 'Heartbeat thread exiting'
       rescue StandardError => e
         log "Heartbeat thread error: #{e.message}"
       end
@@ -281,8 +284,20 @@ module ToggleCraft
         elsif response.status.code == 404
           # Connection not found on server - reconnect
           log 'Connection not found on server, disconnecting and reconnecting'
-          disconnect
+
+          # CRITICAL: Don't call disconnect from within heartbeat thread!
+          # disconnect calls stop_heartbeat which would kill THIS thread
+          # before we can schedule reconnection.
+          @connected = false
+          @connection_id = nil
+          stop_connection
+
           @should_reconnect = true
+          @reconnect_attempts = 0  # Reset attempts for clean reconnection
+
+          # Stop heartbeat thread safely (will exit naturally on next iteration)
+          # Don't kill the thread we're running in!
+
           schedule_reconnection
         else
           log "Heartbeat failed: #{response.status}"

@@ -98,6 +98,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Planned Features
+
+## [1.0.4] - 2025-10-31
+
+### Fixed
+- **Critical:** Fixed SSE reconnection failure when heartbeat receives 404 response
+  - Heartbeat thread would terminate itself before scheduling reconnection
+  - Added graceful thread exit when connection is marked as disconnected
+  - Reset reconnection attempts for clean retry on 404 response
+  - Prevents permanent connection loss when server detects stale connections
+
+## [1.0.3] - 2025-10-31
+
+### Fixed
+- Fixed evaluation cache not clearing on flag updates
+  - Cache now properly invalidates when flags are updated via SSE
+  - Ensures clients always evaluate with latest flag configuration
+
+## [1.0.2] - 2025-10-30
+
+### Fixed
+- Hardcoded production API URLs to prevent configuration issues
+  - Removed `heartbeat_domain` override that could cause misrouting
+  - Heartbeat requests now always go to correct production endpoint
+
+## [1.0.1] - 2025-10-26
+
+### Fixed
+- Fixed SSE streaming connection handling
+- Fixed string key handling in flag evaluation
+  - Properly handles both symbol and string keys
+  - Consistent key normalization across all methods
 - Redis cache adapter
 - Custom cache adapter support
 - Additional targeting operators
